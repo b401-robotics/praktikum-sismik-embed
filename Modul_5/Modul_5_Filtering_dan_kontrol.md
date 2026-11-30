@@ -611,9 +611,6 @@ void loop()
 | `P = (1 - K) * P` | Ketidakpastian berkurang setelah menggabungkan informasi dari pengukuran baru |
 | Nilai `Q` dan `R` sebagai parameter tuning | Berbeda dari filter alpha yang hanya punya 1 parameter, Kalman filter punya 2 parameter yang saling memengaruhi — lebih fleksibel namun juga lebih kompleks untuk di-tuning |
 
-**Latihan Tambahan:**
-Bandingkan jumlah parameter yang perlu di-tuning (filter alpha: 1 parameter vs Kalman filter: 2 parameter) serta kompleksitas komputasi keduanya. Diskusikan: dalam kondisi seperti apa kompleksitas tambahan Kalman filter sepadan dengan manfaatnya dibanding filter alpha yang jauh lebih sederhana?
-
 ---
 
 ### PERCOBAAN 4 — Kontrol Closed-Loop: On-Off vs Proportional (P)
@@ -1096,7 +1093,7 @@ void loop()
         // Konversi pulsa -> RPM
         rawRPM = fabsf((deltaCount * 60.0f) / (PULSES_PER_OUTPUT_REV * deltaTime));
 
-        // Filtering alpha (dapat diganti Kalman filter — lihat Latihan Tambahan)
+        // Filtering alpha (dapat diganti Kalman filter)
         filteredRPM = FILTER_ALPHA * filteredRPM + (1.0f - FILTER_ALPHA) * rawRPM;
 
         // Kontrol PID
