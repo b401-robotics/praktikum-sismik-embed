@@ -25,14 +25,14 @@
 
 Dalam modul-modul praktikum ini, kamu akan mempelajari dan mengimplementasikan beberapa konsep penting, di antaranya:
 
-### 1. **Pengantar Mikrokontroler & Dasar Pemrograman**
+### 1. **PENGANTAR MIKROKONTROLER**
 
 - Pengenalan STM32 Blackpill (framework Arduino) dan ESP32 (framework ESP-IDF & Arduino)
 - Resistor pull-up dan pull-down (eksternal maupun internal)
 - Debouncing pada input tombol berbasis GPIO
 - Pembacaan ADC sebagai mode akses GPIO analog (sensor LDR)
 
-### 2. **Sensor Berdasarkan Basis Pengukuran & Aktuator Motor**
+### 2. **SENSOR DAN AKTUATOR MOTOR**
 
 - Sensor resistif (joystick), kapasitif (touch TTP223), dan induktif (Hall Effect)
 - Sensor basis akustik (ultrasonik HC-SR04) dan optik (IR obstacle)
@@ -40,26 +40,26 @@ Dalam modul-modul praktikum ini, kamu akan mempelajari dan mengimplementasikan b
 - Kontrol posisi motor stepper dan sudut motor servo
 - Kontrol kecepatan motor brushless (BLDC) menggunakan ESC
 
-### 3. **Komunikasi Serial & Interfacing Modul**
+### 3. **KOMUNIKASI SERIAL DAN INTERFACING**
 
 - Komunikasi UART antar board ESP32
-- Interfacing multi-device pada bus I2C (OLED SSD1306 + MPU6500)
+- Interfacing multi-device pada bus I2C (OLED SSD1306/SH1106 + MPU6500)
 - Interfacing modul sensor IMU MPU6500 via bus SPI hardware
 - Pembacaan data SPI berkecepatan tinggi dengan DMA (Direct Memory Access)
 - Komunikasi Ethernet via SPI menggunakan modul W5500
 
-### 4. **Interrupt, Timer, Watchdog, & Multitasking**
+### 4. **INTERRUPT, TIMER, WATCHDOG, & MULTITASKING**
 
 - External interrupt untuk manual recovery sistem dan decoding quadrature encoder
 - Hardware timer interrupt untuk tugas periodik non-blocking
 - Watchdog timer (WDT) untuk keandalan dan auto-recovery sistem
 - Multitasking menggunakan FreeRTOS (Task & Queue)
 
-### 5. **Sensor Filtering & Dasar Sistem Kontrol (PID)**
+### 5. **PEMROSESAN DATA DAN DASAR SISTEM KONTROL**
 
-- Perhitungan dan konversi pulsa quadrature encoder menjadi RPM
-- Filtering sinyal sensor: Low-Pass Filter Alpha dan Kalman Filter
-- Sistem kontrol loop tertutup (closed-loop): On-Off dan Proportional (P)
+- Filtering sinyal akselerometer MPU6500: Low-Pass Filter Alpha dan pengenalan Kalman Filter
+- Laju pulse encoder (pulse/detik) sebagai variabel kendali, tanpa konversi ke RPM
+- Sistem kontrol loop tertutup (closed-loop): On-Off dan Proportional (P), dengan setpoint diatur lewat tombol
 - Kontrol PID lengkap beserta proses tuning parameter
 
 ---
