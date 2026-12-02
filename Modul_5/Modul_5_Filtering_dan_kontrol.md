@@ -10,7 +10,7 @@
   - [A. Capaian Pembelajaran](#a-capaian-pembelajaran)
   - [B. Alat dan Bahan](#b-alat-dan-bahan)
   - [C. Dasar Teori](#c-dasar-teori)
-    - [C.1 Pulsa Encoder sebagai Sinyal Kendali](#c1-pulsa-encoder-sebagai-sinyal-kendali)
+    - [C.1 Pulse Encoder sebagai Sinyal Kendali](#c1-pulse-encoder-sebagai-sinyal-kendali)
     - [C.2 Filtering Sederhana — Low-Pass Filter Alpha](#c2-filtering-sederhana--low-pass-filter-alpha)
     - [C.3 Filtering Lanjut — Kalman Filter](#c3-filtering-lanjut--kalman-filter)
     - [C.4 Sistem Kontrol Closed-Loop](#c4-sistem-kontrol-closed-loop)
@@ -19,8 +19,8 @@
   - [E. Kegiatan Praktikum](#e-kegiatan-praktikum)
     - [PERCOBAAN 1 — Filtering Low-Pass Alpha pada MPU6500 (Akselerometer)](#percobaan-1--filtering-low-pass-alpha-pada-mpu6500-akselerometer)
     - [PERCOBAAN 2 — Filtering Kalman pada MPU6500 (Akselerometer)](#percobaan-2--filtering-kalman-pada-mpu6500-akselerometer)
-    - [PERCOBAAN 3 — Kontrol Closed-Loop: On-Off vs Proportional (P) Berdasarkan Pulsa Encoder](#percobaan-3--kontrol-closed-loop-on-off-vs-proportional-p-berdasarkan-pulsa-encoder)
-    - [PERCOBAAN 4 — Kontrol PID Lengkap \& Tuning Berdasarkan Pulsa Encoder](#percobaan-4--kontrol-pid-lengkap--tuning-berdasarkan-pulsa-encoder)
+    - [PERCOBAAN 3 — Kontrol Closed-Loop: On-Off vs Proportional (P) Berdasarkan Pulse Encoder](#percobaan-3--kontrol-closed-loop-on-off-vs-proportional-p-berdasarkan-pulse-encoder)
+    - [PERCOBAAN 4 — Kontrol PID Lengkap \& Tuning Berdasarkan Pulse Encoder](#percobaan-4--kontrol-pid-lengkap--tuning-berdasarkan-pulse-encoder)
   - [F. Tugas Modul](#f-tugas-modul)
   - [G. Referensi](#g-referensi)
 
@@ -30,9 +30,9 @@
 
 Setelah menyelesaikan Modul 5, praktikan mampu:
 1. Menerapkan filtering sederhana (low-pass filter berbasis alpha) untuk mengurangi noise pada sinyal sensor (akselerometer MPU6500)
-2. Menerapkan Kalman filter sebagai metode filtering alternatif pada sinyal yang sama, serta membandingkannya dengan filter alpha
-3. Menjelaskan konsep sistem kontrol closed-loop, serta mengimplementasikan kontrol on-off dan Proportional (P) berdasarkan laju pulsa encoder secara langsung (tanpa konversi ke RPM)
-4. Mengimplementasikan kontrol PID lengkap untuk mengatur kecepatan motor DC berdasarkan target laju pulsa encoder, serta melakukan tuning parameter
+2. Mengenal Kalman filter sebagai metode filtering yang lebih lanjut (*advanced*) dibanding filter alpha
+3. Menjelaskan konsep sistem kontrol closed-loop, serta mengimplementasikan kontrol on-off dan Proportional (P) berdasarkan laju pulse encoder secara langsung (tanpa konversi ke RPM)
+4. Mengimplementasikan kontrol PID lengkap untuk mengatur kecepatan motor DC berdasarkan target laju pulse encoder, serta melakukan tuning parameter
 
 ---
 
@@ -42,7 +42,7 @@ Setelah menyelesaikan Modul 5, praktikan mampu:
 2. IMU MPU6500
 3. Motor DC Brushed + Encoder Quadrature (JGA25-370)
 4. Motor Driver (L298N)
-5. Button (2 buah, untuk kontrol target pada Percobaan 4)
+5. Button
 6. Adapter AC-DC
 7. Kabel
 8. Laptop
@@ -55,33 +55,33 @@ Setelah menyelesaikan Modul 5, praktikan mampu:
 > **Ringkasan Istilah Penting pada Modul Ini:**
 > | Istilah | Pengertian Singkat |
 > |---|---|
-> | **Pulse Rate** | Laju pulsa encoder per satuan waktu (pulsa/detik) — dipakai langsung sebagai variabel terkendali pada modul ini, tanpa dikonversi ke RPM |
+> | **Pulse Rate** | Laju pulse encoder per satuan waktu (pulse/detik) — dipakai langsung sebagai variabel terkendali pada modul ini, tanpa dikonversi ke RPM |
 > | **Noise** | Fluktuasi acak yang tidak diinginkan pada pembacaan sensor meskipun kondisi fisik sebenarnya stabil |
 > | **Filter** | Algoritma pemrosesan sinyal untuk meredam *noise* sehingga nilai pembacaan menjadi lebih halus |
-> | **Setpoint** | Nilai target yang ingin dicapai sistem kontrol (mis. target 150 pulsa/detik) |
+> | **Setpoint** | Nilai target yang ingin dicapai sistem kontrol (mis. target 150 pulse/detik) |
 > | **Error** | Selisih antara nilai target (*setpoint*) dan nilai aktual yang terukur saat ini |
 > | **Steady-state error** | Selisih yang tetap tersisa terhadap *setpoint* meskipun respons sistem sudah mencapai kondisi tunak (stabil) |
 > | **PID** | Metode kontrol umpan balik yang menggabungkan aksi *Proportional*, *Integral*, dan *Derivative* menjadi satu sinyal koreksi |
 > | **Tuning** | Proses penyesuaian parameter kontrol ($K_p$, $K_i$, $K_d$) untuk mendapatkan karakteristik respons sistem yang optimal |
 > | **Overshoot** | Lonjakan respons yang melampaui nilai *setpoint* sesaat sebelum akhirnya melandai menuju kondisi stabil |
 
-### C.1 Pulsa Encoder sebagai Sinyal Kendali
-Setiap kali poros encoder berputar, sejumlah pulsa listrik dihasilkan — semakin cepat putarannya, semakin banyak pulsa yang terhitung dalam satu satuan waktu. Pendekatan umum adalah mengonversi cacahan pulsa ini ke satuan **RPM** (*Revolutions Per Minute*) menggunakan konstanta **CPR** (*Counts Per Revolution*) dan rasio *gearbox*.
+### C.1 Pulse Encoder sebagai Sinyal Kendali
+Setiap kali poros encoder berputar, sejumlah pulse listrik dihasilkan — semakin cepat putarannya, semakin banyak pulse yang terhitung dalam satu satuan waktu. Pendekatan umum adalah mengonversi cacahan pulse ini ke satuan **RPM** (*Revolutions Per Minute*) menggunakan konstanta **CPR** (*Counts Per Revolution*) dan rasio *gearbox*.
 
-**Pada modul ini, konversi ke RPM tersebut tidak dilakukan.** Sistem kontrol langsung menggunakan **laju pulsa mentah** sebagai variabel yang diukur dan dikendalikan, dihitung dari pertambahan jumlah pulsa ($\Delta\text{Count}$) selama selang waktu pencuplikan ($\Delta t$ dalam detik):
+**Pada modul ini, konversi ke RPM tersebut tidak dilakukan.** Sistem kontrol langsung menggunakan **laju pulse mentah** sebagai variabel yang diukur dan dikendalikan, dihitung dari pertambahan jumlah pulse ($\Delta\text{Count}$) selama selang waktu pencuplikan ($\Delta t$ dalam detik):
 
 ```
-pulseRate = deltaCount / deltaTime     // satuan: pulsa/detik
+pulseRate = deltaCount / deltaTime     // satuan: pulse/detik
 ```
 
-Pendekatan ini lebih sederhana secara komputasi dan tidak memerlukan kalibrasi CPR/rasio *gearbox* di awal. Satuan pulsa/detik tetap dapat dikonversi ke satuan fisis lain (RPM, kecepatan linear roda, dll.) di kemudian hari melalui kalibrasi terpisah — misalnya dengan memetakan hubungan antara pulsa/detik dan tegangan keluaran encoder pada kecepatan tertentu — namun kalibrasi semacam itu berada di luar cakupan modul ini.
+Pendekatan ini lebih sederhana secara komputasi dan tidak memerlukan kalibrasi CPR/rasio *gearbox* di awal. Satuan pulse/detik tetap dapat dikonversi ke satuan fisis lain (RPM, kecepatan linear roda, dll.) di kemudian hari melalui kalibrasi terpisah — misalnya dengan memetakan hubungan antara pulse/detik dan tegangan keluaran encoder pada kecepatan tertentu — namun kalibrasi semacam itu berada di luar cakupan modul ini.
 
 <img src="../img/anim_quadrature_direction.gif" alt="Gambar 1: Animasi sinyal quadrature encoder Channel A dan Channel B, menunjukkan bagaimana urutan fasa antar kedua channel menentukan arah putaran (maju vs mundur)" width="70%">
 
 *Gambar 1: Animasi sinyal quadrature encoder Channel A dan Channel B — perhatikan urutan fasa antar kedua channel berbalik saat arah putaran berbalik (Channel A mendahului B saat maju/CW, Channel B mendahului A saat mundur/CCW)*
 
 ### C.2 Filtering Sederhana — Low-Pass Filter Alpha
-Sinyal sensor mentah (misalnya pembacaan akselerometer `rawAccel`, atau laju pulsa encoder `rawPulseRate`) yang dihitung langsung dari pembacaan/pencacahan diskret umumnya mengandung **noise** — nilainya berfluktuasi tajam antar periode pencuplikan. Metode paling sederhana untuk menghaluskan sinyal tersebut adalah **Low-Pass Filter berbasis Alpha** (*Exponential Moving Average*), dengan persamaan rekursif:
+Sinyal sensor mentah (misalnya pembacaan akselerometer `rawAccel`, atau laju pulse encoder `rawPulseRate`) yang dihitung langsung dari pembacaan/pencacahan diskret umumnya mengandung **noise** — nilainya berfluktuasi tajam antar periode pencuplikan. Metode paling sederhana untuk menghaluskan sinyal tersebut adalah **Low-Pass Filter berbasis Alpha** (*Exponential Moving Average*), dengan persamaan rekursif:
 
 ```
 filtered_baru = α × filtered_lama + (1 - α) × raw_baru
@@ -155,7 +155,7 @@ Tiga aspek praktis yang perlu diperhatikan saat mengimplementasikan PID pada mik
 
 ## D. Persiapan Sebelum Praktikum
 
-1. Pastikan PlatformIO sudah terinstal (lihat **[setup_vscode_platformio.md](setup_vscode_platformio.md)**)
+1. Pastikan PlatformIO sudah terinstal 
 2. Instal ekstensi **Serial Plotter** pada VSCode — dibutuhkan untuk memvisualisasikan data pada seluruh Percobaan modul ini, karena VSCode (berbeda dari Arduino IDE) tidak memiliki Serial Plotter bawaan:
    - Buka **Extensions** pada VSCode (`Ctrl+Shift+X`), cari **"Serial Plotter"** (oleh badlogic), klik **Install**
    - Repository resmi: https://github.com/badlogic/serial-plotter
@@ -194,13 +194,13 @@ Mahasiswa mampu mengidentifikasi noise pada sinyal sensor mentah dan menerapkan 
 |---|---|---|
 | MPU6500 — SDA  | GPIO 21 | Mode I2C |
 | MPU6500 — SCL  | GPIO 22 | Mode I2C |
-| MPU6500 — AD0 (pin SDO) | GND | Mengunci alamat I2C pada `0x68` |
+| MPU6500 — AD0  | GND | Mengunci alamat I2C pada `0x68` |
 | MPU6500 — CS/NCS | 3.3V (ditarik tetap) | Wajib, agar modul beroperasi dalam mode I2C |
 | MPU6500 — VCC / GND | 3.3V / GND | — |
 
-<!-- <img src="../img/wiring_mpu6500_p1.png" alt="Gambar 6: Wiring MPU6500 mode I2C ke ESP32" width="60%">
+<img src="../img/wiring_mpu6500_i2c.svg" alt="Gambar 6: Wiring MPU6500 mode I2C ke ESP32" width="60%">
 
-*Gambar 6: Wiring MPU6500 mode I2C ke ESP32* -->
+*Gambar 6: Wiring MPU6500 mode I2C ke ESP32*
 
 **`platformio.ini`:**
 ```ini
@@ -214,7 +214,7 @@ monitor_speed = 115200
 **Langkah Kerja:**
 1. Pasang MPU6500 sesuai skema (mode I2C, pin CS ditarik ke 3.3V)
 2. Tulis dan upload kode lengkap di bawah, lalu buka **Serial Plotter** untuk mengamati kurva `Accel_Mentah` dan `Accel_Alpha` secara bersamaan
-3. Goyangkan sensor perlahan. Amati perbedaan antara garis `Accel_Mentah` yang naik-turun tajam (ada *noise*) dan garis `Accel_Alpha` yang sudah dihaluskan oleh filter
+3. Goyangkan sensor perlahan. Amati perbedaan antara garis `Accel_Mentah` dan garis `Accel_Alpha` yang sudah dihaluskan oleh filter
 4. Ubah nilai `FILTER_ALPHA` menjadi `0.3`, lalu `0.7`, lalu `0.9`. Klik Build dan Upload ulang untuk tiap nilai (jangan lupa klik **Stop** pada Serial Plotter sebelum Upload). Analisis untung ruginya: makin besar α makin halus sinyalnya, tetapi makin lambat mengikuti perubahan (*lag*)
 
 **Kode Program (MPU6500 + Low-Pass Filter Alpha):**
@@ -288,7 +288,7 @@ void loop()
 |---|---|
 | `writeRegister()` / `read16()` | Fungsi baca/tulis register MPU6500 via I2C |
 | `az / 16384.0` | Konversi nilai mentah 16-bit ke satuan g, sesuai sensitivitas default ±2g |
-| `filteredAccel = FILTER_ALPHA * filteredAccel + (1.0 - FILTER_ALPHA) * rawAccel` | Implementasi rumus low-pass filter alpha pada Dasar Teori C.2 — persis sama dengan yang dipakai pada Kalman filter di Percobaan 2 sebagai pembanding |
+| `filteredAccel = FILTER_ALPHA * filteredAccel + (1.0 - FILTER_ALPHA) * rawAccel` | Implementasi rumus low-pass filter alpha pada Dasar Teori C.2, filter yang sama dipakai lagi di Percobaan 2 sebagai acuan |
 | `delay(50)` | Sampling cukup cepat karena sinyal akselerometer dapat berubah dengan cepat |
 
 ---
@@ -296,9 +296,8 @@ void loop()
 ### PERCOBAAN 2 — Filtering Kalman pada MPU6500 (Akselerometer)
 
 **Tujuan:**
-Mahasiswa mampu menerapkan Kalman filter 1D sebagai metode filtering alternatif pada sinyal akselerometer yang sama seperti Percobaan 1, serta membandingkan hasilnya dengan low-pass filter alpha.
+Mahasiswa mengenal Kalman filter 1D sebagai metode filtering yang lebih lanjut dibanding filter alpha. Pada filter alpha, bobot `α` ditentukan manual dan tetap, sedangkan pada Kalman filter bobotnya (*Kalman Gain*) dihitung sendiri oleh algoritma berdasarkan parameter *noise* Q dan R.
 
-> **Catatan:** Rangkaian dan wiring **sama persis** dengan Percobaan 1 (lihat Gambar 6) — tidak ada perubahan fisik, hanya kode program yang berbeda (filter alpha ditambah Kalman filter).
 
 <img src="../img/plot_filter_kalman_contoh.png" alt="Gambar 7: Contoh tampilan Serial Plotter dengan tiga garis (Accel_Mentah, Accel_Alpha, Accel_Kalman) pada kondisi sinyal yang sama, untuk perbandingan visual" width="40%">
 
@@ -318,11 +317,11 @@ monitor_speed = 115200
 ```
 
 **Langkah Kerja:**
-1. Upload kode di bawah. Kode ini sudah berisi pembacaan MPU6500 dan filter alpha sebagai pembanding, ditambah filter Kalman yang baru
-2. Perhatikan bagian kelas `KalmanFilter` pada kode
-3. Tampilkan `Accel_Mentah`, `Accel_Alpha`, dan `Accel_Kalman` bersamaan di Serial Plotter (lihat Gambar 7), lalu goyangkan sensor seperti pada Percobaan 1
+1. Rangkai sesuai skema percobaan 1 dan Upload kode di bawah. 
+2. Perhatikan bagian kelas `KalmanFilter` pada kode, terutama tahap Predict dan Update
+3. Buka Serial Plotter, lalu goyangkan sensor seperti pada Percobaan 1
 4. Coba nilai awal Q dan R (0.001 dan 0.05), lalu ubah menjadi Q=0.1 dan R=1.0. Lihat perubahan bentuk garis `Accel_Kalman`
-5. Bandingkan grafiknya: `Accel_Kalman` seharusnya lebih halus tetapi lebih cepat mengikuti perubahan dibanding `Accel_Alpha`. Tulis pengamatan Anda
+5. Analisis pengaruh nilai Q dan R terhadap kehalusan dan kecepatan respons garis `Accel_Kalman`
 
 **Kode Program (MPU6500 + Filter Alpha + Kalman Filter — Program Lengkap):**
 ```cpp
@@ -333,7 +332,7 @@ monitor_speed = 115200
 #define PWR_MGMT_1   0x6B
 #define ACCEL_XOUT_H 0x3B
 
-#define FILTER_ALPHA 0.7 // filter alpha, sebagai pembanding
+#define FILTER_ALPHA 0.7 // filter alpha, sebagai acuan
 
 float rawAccel = 0.0;
 float filteredAccel = 0.0; // hasil filter alpha
@@ -403,7 +402,7 @@ void loop()
     // Sensitivitas default +-2g -> 16384 LSB/g
     rawAccel = az / 16384.0;
 
-    // Filtering alpha (pembanding)
+    // Filtering alpha (acuan)
     filteredAccel = FILTER_ALPHA * filteredAccel + (1.0 - FILTER_ALPHA) * rawAccel;
 
     // Filtering Kalman
@@ -433,20 +432,20 @@ void loop()
 
 ---
 
-### PERCOBAAN 3 — Kontrol Closed-Loop: On-Off vs Proportional (P) Berdasarkan Pulsa Encoder
+### PERCOBAAN 3 — Kontrol Closed-Loop: On-Off vs Proportional (P) Berdasarkan Pulse Encoder
 
 **Tujuan:**
-Mahasiswa mampu mengimplementasikan dan membandingkan kontrol on-off dengan kontrol Proportional (P) untuk mengatur kecepatan motor DC menuju target laju pulsa encoder (pulsa/detik), tanpa konversi ke RPM.
+Mahasiswa mampu mengimplementasikan dan membandingkan kontrol on-off dengan kontrol Proportional (P) untuk mengatur kecepatan motor DC menuju target laju pulse encoder (pulse/detik), tanpa konversi ke RPM.
 
-> **Catatan:** Percobaan ini adalah yang pertama di modul ini di mana motor dikendalikan oleh program (closed-loop). Variabel yang dikejar sistem kontrol adalah **laju pulsa encoder (pulsa/detik)**, bukan RPM — lihat Dasar Teori C.1.
-
-<img src="../img/wiring_motor_encoder_gabungan_2.png" alt="Gambar 8: Wiring diagram gabungan encoder + driver motor (L298N) + ESP32 dalam satu rangkaian, digunakan pada Percobaan 3 dan 4" width="65%">
+<img src="../img/wiring_motor_encoder_gabungan.svg" alt="Gambar 8: Wiring diagram gabungan encoder + driver motor (L298N) + ESP32 dalam satu rangkaian, digunakan pada Percobaan 3 dan 4" width="65%">
 
 *Gambar 8: Wiring diagram gabungan encoder + driver motor (L298N) + ESP32 dalam satu rangkaian, digunakan pada Percobaan 3 dan 4*
 
-<img src="../img/plot_onoff_vs_p_contoh.png" alt="Gambar 9: Contoh grafik Serial Plotter perbandingan mode on-off (berosilasi di sekitar target) vs mode Proportional (stabil namun menyisakan selisih dari target), dalam satuan pulsa/detik" width="40%">
+<img src="../img/plot_onoff_contoh.png" alt="Gambar 9a: Contoh grafik Serial Plotter mode on-off dengan target 300 pulse/detik, nilai pulse/detik berosilasi di sekitar target" width="70%">
 
-*Gambar 9: Contoh grafik Serial Plotter perbandingan mode on-off (berosilasi di sekitar target) vs mode Proportional (stabil namun menyisakan selisih dari target), dalam satuan pulsa/detik*
+<img src="../img/plot_p_contoh.png" alt="Gambar 9b: Contoh grafik Serial Plotter mode Proportional dengan target 500 pulse/detik, lebih stabil namun menyisakan selisih di bawah target" width="70%">
+
+*Gambar 9: Contoh grafik Serial Plotter (a) mode on-off, target 300 pulse/detik, berosilasi di sekitar target dan (b) mode Proportional, target 500 pulse/detik, lebih stabil namun menyisakan selisih di bawah target (steady-state error)*
 
 **Skema Rangkaian:**
 
@@ -463,8 +462,8 @@ Mahasiswa mampu mengimplementasikan dan membandingkan kontrol on-off dengan kont
 | Driver motor L298N — GND | (−) Catu daya 12V **dan** GND ESP32 | Wajib disatukan (*common ground*) |
 | Motor DC — M1 (kabel Merah, +) | Driver OUT1 | Menukar M1/M2 membalik arah putar default motor |
 | Motor DC — M2 (kabel Putih, −) | Driver OUT2 | — |
-
-> Pin ENA/IN1/IN2 mengikuti Modul 2 Percobaan 3, kecuali IN2 dipindah ke GPIO 27 karena GPIO 33 kini dipakai encoder. Lihat Gambar 8 untuk wiring gabungan encoder + driver motor dalam satu rangkaian.
+| Tombol Naik Target | GPIO 14 | Satu kaki ke GPIO 14, kaki lain ke GND (`INPUT_PULLUP`) |
+| Tombol Turun Target | GPIO 12 | Satu kaki ke GPIO 12, kaki lain ke GND (`INPUT_PULLUP`) |
 
 **`platformio.ini`:**
 ```ini
@@ -476,17 +475,31 @@ monitor_speed = 115200
 ```
 
 **Langkah Kerja:**
-1. Pasang motor DC, driver, dan encoder sesuai Gambar 8. Pakai catu daya terpisah untuk motor (bukan 5V dari USB)
-2. Tetapkan target `targetPulseRate = 150.0` (pulsa/detik) di kode
-3. Coba mode **on-off** dulu. Caranya adalah dengan membuat variabel `useProportional` menjadi `false` (`bool useProportional = false; // ganti false untuk menguji mode on-off`)
-4. Di Serial Plotter, nilai pulsa/detik akan naik turun terus di sekitar target dan motor bergetar. Ini **normal** untuk mode on-off (bandingkan dengan Gambar 9)
-5. Ganti ke mode **Proportional** (`useProportional = true` dan `Kp = 1.5`). Nilai pulsa/detik menjadi lebih stabil, tetapi berhenti sedikit di bawah target (disebut *steady-state error*). Ini juga normal untuk kontrol P
-6. Ambil screenshot Serial Plotter untuk kedua mode, lalu hitung kasar selisih target dengan pulsa/detik rata-rata saat mode P sudah stabil
-7. Jika motor tidak bergerak sama sekali, periksa kabel driver (Gambar 8) dan urutan `IN1` dan `IN2` sebelum `ledcWrite()` dipanggil
+1. Pasang motor DC, driver, encoder, dan dua tombol. Pakai catu daya terpisah untuk motor dirver.
+2. Upload kode.
+3. Coba mode **on-off** dulu. Caranya adalah dengan membuat variabel `useProportional` menjadi `false`.
+4. Buka **Serial Plotter**, kemudian coba tekan tombol pada GPIO 14 untuk menaikkan **target setpoint**. 
+5. Pastikan grafik encoder di serial plotter searah dengan target setpoint (jangan sampai grafik encoder malah turun ke minus). Jika grafik tidak searah, tukar kabel daya motor pada driver (kabel putih dan merah ditukar)
+6. Di Serial Plotter, nilai pulse/detik akan naik turun terus di sekitar target dan motor bergetar. Ini **normal** untuk mode on-off **(bandingkan dengan Gambar 9)**
+7. Ganti ke mode **Proportional** (`useProportional = true` dan `Kp = 1.5`). Nilai pulse/detik menjadi lebih stabil, tetapi berhenti sedikit di bawah target (disebut *steady-state error*). Ini juga normal untuk kontrol P
+8. Ambil screenshot Serial Plotter untuk kedua mode dan bandingkan grafiknya
 
 **Kode Program (Encoder + Filter + Kontrol On-Off/Proportional — Program Lengkap):**
 ```cpp
 #include <Arduino.h>
+
+// =================================================================
+// =================================================================
+// =================================================================
+// =================================================================
+// =================================================================
+bool useProportional = false; // ganti false untuk menguji mode on-off
+// =================================================================
+// =================================================================
+// =================================================================
+// =================================================================
+// =================================================================
+
 
 // ==================== ENCODER ====================
 #define ENCODER_A_PIN 32
@@ -512,11 +525,52 @@ const int pwmChannel = 0;
 const int pwmFreq = 1000;
 const int pwmResolution = 8; // 0-255
 
+// ==================== TOMBOL TARGET ====================
+#define BUTTON_UP_PIN 14
+#define BUTTON_DOWN_PIN 12
+
+
+const float TARGET_STEP = 100.0; // pulse/detik per klik tombol
+const float TARGET_MIN = 0.0;
+const float TARGET_MAX = 700.0;  // pulse/detik
+const unsigned long DEBOUNCE_MS = 40;
+
+struct Button
+{
+    uint8_t pin;
+    bool lastRawState;
+    bool stableState;
+    unsigned long lastChangeTime;
+};
+
+Button buttonUp = {BUTTON_UP_PIN, HIGH, HIGH, 0};
+Button buttonDown = {BUTTON_DOWN_PIN, HIGH, HIGH, 0};
+
 // ==================== KONTROL ====================
-const float targetPulseRate = 150.0; // satuan: pulsa/detik
+float targetPulseRate = 0.0; // satuan: pulse/detik, diatur lewat tombol
 const float Kp = 1.5; // untuk mode Proportional, sesuaikan hasil pengamatan
 
-bool useProportional = true; // ganti false untuk menguji mode on-off
+
+bool buttonPressed(Button &button)
+{
+    bool rawState = digitalRead(button.pin);
+
+    if (rawState != button.lastRawState)
+    {
+        button.lastRawState = rawState;
+        button.lastChangeTime = millis();
+    }
+
+    if (millis() - button.lastChangeTime >= DEBOUNCE_MS && rawState != button.stableState)
+    {
+        button.stableState = rawState;
+        if (button.stableState == LOW)
+        {
+            return true;
+        }
+    }
+    return false;
+}
 
 void IRAM_ATTR encoderA_ISR()
 {
@@ -571,6 +625,9 @@ void setup()
     pinMode(ENCODER_B_PIN, INPUT_PULLUP);
     attachInterrupt(digitalPinToInterrupt(ENCODER_A_PIN), encoderA_ISR, RISING);
 
+    pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
+    pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
+
     pinMode(IN1, OUTPUT);
     pinMode(IN2, OUTPUT);
     ledcSetup(pwmChannel, pwmFreq, pwmResolution);
@@ -582,6 +639,16 @@ void setup()
 
 void loop()
 {
+    if (buttonPressed(buttonUp))
+    {
+        targetPulseRate = constrain(targetPulseRate + TARGET_STEP, TARGET_MIN, TARGET_MAX);
+    }
+
+    if (buttonPressed(buttonDown))
+    {
+        targetPulseRate = constrain(targetPulseRate - TARGET_STEP, TARGET_MIN, TARGET_MAX);
+    }
+
     unsigned long currentMillis = millis();
 
     if (currentMillis - previousMillis >= SAMPLE_INTERVAL_MS)
@@ -605,11 +672,11 @@ void loop()
         }
         previousCount = currentCount;
 
-        // Laju pulsa langsung (pulsa/detik), tanpa konversi ke RPM
-        rawPulseRate = deltaCount / deltaTime;
+        // Laju pulse langsung (pulse/detik), tanpa konversi ke RPM
+        rawPulseRate = fabsf(deltaCount / deltaTime);
 
         // Filtering alpha
-        filteredPulseRate = FILTER_ALPHA * filteredPulseRate + (1.0 - FILTER_ALPHA) * rawPulseRate;
+        filteredPulseRate = FILTER_ALPHA * filteredPulseRate + (1.0f - FILTER_ALPHA) * rawPulseRate;
 
         // Kontrol on-off / proportional
         applyControl(filteredPulseRate);
@@ -620,30 +687,31 @@ void loop()
 **Penjelasan Kode:**
 | Bagian | Penjelasan |
 |---|---|
-| `rawPulseRate = deltaCount / deltaTime` | Laju pulsa encoder langsung dalam pulsa/detik — **tidak** dikonversi ke RPM, sesuai Dasar Teori C.1 |
+| `rawPulseRate = deltaCount / deltaTime` | Laju pulse encoder langsung dalam pulse/detik — **tidak** dikonversi ke RPM, sesuai Dasar Teori C.1 |
 | `useProportional` | Flag sederhana untuk beralih antara mode on-off dan Proportional tanpa mengubah struktur program |
+| `buttonPressed()` dan `TARGET_STEP` | Tombol naik/turun mengubah target sebesar 100 pulse/detik per tekan, dibatasi `constrain()` pada rentang 0 sampai 700. Debounce sama seperti Modul 1 |
 | `pwmOutput = (error > 0) ? 255 : 0` | Kontrol on-off — hanya dua kemungkinan output, penuh atau mati sama sekali |
-| `pwmOutput = (int)(Kp * error)` | Kontrol Proportional — output berskala langsung dengan besar error (dalam satuan pulsa/detik) |
+| `pwmOutput = (int)(Kp * error)` | Kontrol Proportional — output berskala langsung dengan besar error (dalam satuan pulse/detik) |
 | `constrain(pwmOutput, 0, 255)` | Membatasi output PWM agar tetap berada pada rentang valid 8-bit, mencegah nilai negatif atau melebihi batas maksimum |
 
 ---
 
-### PERCOBAAN 4 — Kontrol PID Lengkap & Tuning Berdasarkan Pulsa Encoder
+### PERCOBAAN 4 — Kontrol PID Lengkap & Tuning Berdasarkan Pulse Encoder
 
 **Tujuan:**
-Mahasiswa mampu mengimplementasikan kontrol PID lengkap untuk mengatur kecepatan motor DC menuju target laju pulsa encoder (pulsa/detik) yang dapat diubah secara interaktif, serta melakukan tuning parameter Kp, Ki, dan Kd.
+Mahasiswa mampu mengimplementasikan kontrol PID lengkap untuk mengatur kecepatan motor DC menuju target laju pulse encoder (pulse/detik) yang dapat diubah secara interaktif, serta melakukan tuning parameter Kp, Ki, dan Kd.
 
-> **Catatan:** Percobaan ini adalah puncak/akhir dari seluruh modul — menggabungkan encoder, filtering, dan kontrol dari percobaan-percobaan sebelumnya menjadi satu sistem PID lengkap, tetap dalam satuan pulsa/detik (bukan RPM).
+<!-- <img src="../img/wiring_pid_lengkap.png" alt="Gambar 10: Wiring diagram sistem lengkap Percobaan 4 — encoder + driver motor + 2 tombol target, seluruhnya terhubung ke satu ESP32" width="60%">
 
-<img src="../img/wiring_pid_lengkap.png" alt="Gambar 10: Wiring diagram sistem lengkap Percobaan 4 — encoder + driver motor + 2 tombol target, seluruhnya terhubung ke satu ESP32" width="60%">
+*Gambar 10: Wiring diagram sistem lengkap Percobaan 4 — encoder + driver motor + 2 tombol target, seluruhnya terhubung ke satu ESP32* -->
 
-*Gambar 10: Wiring diagram sistem lengkap Percobaan 4 — encoder + driver motor + 2 tombol target, seluruhnya terhubung ke satu ESP32*
+<!-- <img src="../img/plot_pid_sebelum_sesudah_tuning.png" alt="Gambar 11: Contoh grafik Serial Plotter respons sistem sebelum tuning (lambat/berosilasi/overshoot besar) dibandingkan setelah tuning (cepat stabil, overshoot terkendali), dalam satuan pulse/detik" width="40%">
 
-<img src="../img/plot_pid_sebelum_sesudah_tuning.png" alt="Gambar 11: Contoh grafik Serial Plotter respons sistem sebelum tuning (lambat/berosilasi/overshoot besar) dibandingkan setelah tuning (cepat stabil, overshoot terkendali), dalam satuan pulsa/detik" width="40%">
-
-*Gambar 11: Contoh grafik Serial Plotter respons sistem sebelum tuning (lambat/berosilasi/overshoot besar) dibandingkan setelah tuning (cepat stabil, overshoot terkendali), dalam satuan pulsa/detik*
+*Gambar 11: Contoh grafik Serial Plotter respons sistem sebelum tuning (lambat/berosilasi/overshoot besar) dibandingkan setelah tuning (cepat stabil, overshoot terkendali), dalam satuan pulse/detik* -->
 
 **Skema Rangkaian:**
+
+Sama seperti percobaan 3
 
 | Komponen | Pin ESP32 / Tujuan | Keterangan |
 |---|---|---|
@@ -659,9 +727,8 @@ Mahasiswa mampu mengimplementasikan kontrol PID lengkap untuk mengatur kecepatan
 | Motor DC — M1 (kabel Merah, +) | Driver OUT1 | Menukar M1/M2 membalik arah putar default motor |
 | Motor DC — M2 (kabel Putih, −) | Driver OUT2 | — |
 | Tombol Naik Target | GPIO 14 | Satu kaki ke GPIO 14, kaki lain ke GND (`INPUT_PULLUP`) |
-| Tombol Turun Target | GPIO 16 (RX2) | Satu kaki ke GPIO 16, kaki lain ke GND (`INPUT_PULLUP`) |
+| Tombol Turun Target | GPIO 12 | Satu kaki ke GPIO 12, kaki lain ke GND (`INPUT_PULLUP`) |
 
-Lihat Gambar 10 untuk wiring gabungan seluruh komponen di atas dalam satu rangkaian.
 
 **`platformio.ini`:**
 ```ini
@@ -673,16 +740,14 @@ monitor_speed = 115200
 ```
 
 **Langkah Kerja:**
-1. Pasang encoder, driver motor, dan dua tombol target sesuai Gambar 10
+1. Pasang encoder, driver motor, dan dua tombol sesuai skema (masih sama dengan percobaan sebelumnya).
 2. Upload kode di bawah
-3. Tekan tombol naik sampai target sekitar 150 pulsa/detik. Motor akan mengejar target sendiri
-4. Lihat Serial Plotter. Responsnya biasanya belum bagus. Ambil screenshot sebagai **"sebelum tuning"**
-5. Lakukan **tuning** (mencari nilai terbaik), ubah satu parameter dalam satu waktu:
-   - Naikkan **Kp** sampai responsnya cepat tetapi belum bergoyang berlebihan
-   - Tambah **Ki** sampai nilai pulsa/detik tepat di target (selisih yang tersisa hilang)
-   - Tambah **Kd** jika nilai pulsa/detik masih melewati target
-   - Ambil screenshot hasil akhir sebagai **"setelah tuning"** (bandingkan dengan Gambar 11)
-6. Bandingkan bentuk respons yang Anda dapat selama tuning dengan jenis-jenis hasil umum di Gambar 12. Analisis kira-kira kombinasi Kp, Ki, dan Kd apa yang menyebabkan tiap jenis respons
+3. Tekan tombol naik sampai target 500 pulse/detik (naik/turun 100 pulse/detik per tekan, batas 0 sampai 700). Motor akan mengejar target sendiri
+4. Lihat Serial Plotter. Responsnya belum bagus. Ambil screenshot sebagai **"sebelum tuning"**
+5. Lakukan **tuning** (mencari nilai terbaik), ubah satu parameter (Kp / Ki / Kd) sampai respons dirasa bagus (lihat grafik no.3 pada gambar di bawah).
+6. Screenshot setiap grafik yang kalian dapat setiap kali tuning.
+7. Jika respons dirasa bagus, ambil screenshot hasil akhir sebagai **"setelah tuning"** (bandingkan dengan Gambar 12 di bawah)
+8. Bandingkan bentuk respons yang Anda dapat selama tuning dengan jenis-jenis hasil umum di Gambar 12. Analisis kira-kira kombinasi Kp, Ki, dan Kd apa yang menyebabkan tiap jenis respons.
 
 <img src="../img/jenis_respons_pid.png" alt="Gambar 12: Jenis-jenis hasil respons kontrol PID: overdamped, underdamped, kritis/well-tuned, tidak stabil, steady-state error, dan integral windup" width="90%">
 
@@ -718,13 +783,13 @@ constexpr int PWM_MAX = 255;
 
 // ==================== TOMBOL TARGET ====================
 constexpr uint8_t BUTTON_UP_PIN = 14;
-constexpr uint8_t BUTTON_DOWN_PIN = 16;
-constexpr float TARGET_STEP = 15.0f;   // pulsa/detik per klik tombol
+constexpr uint8_t BUTTON_DOWN_PIN = 12;
+constexpr float TARGET_STEP = 100.0f;  // pulse/detik per klik tombol
 constexpr float TARGET_MIN = 0.0f;
-constexpr float TARGET_MAX = 300.0f;   // pulsa/detik
+constexpr float TARGET_MAX = 700.0f;   // pulse/detik
 constexpr uint32_t DEBOUNCE_MS = 40;
 
-float targetPulseRate = 0.0f; // satuan: pulsa/detik
+float targetPulseRate = 0.0f; // satuan: pulse/detik
 
 struct Button
 {
@@ -745,9 +810,9 @@ float filteredPulseRate = 0.0f;
 
 // ==================== PID ====================
 // Nilai awal untuk memulai tuning — BUKAN nilai final
-float Kp = 1.2f;
-float Ki = 0.5f;
-float Kd = 0.02f;
+float Kp = 10.2f;
+float Ki = 1.5f;
+float Kd = 0.01f;
 
 constexpr float INTEGRAL_MIN = -150.0f;
 constexpr float INTEGRAL_MAX = 150.0f;
@@ -905,7 +970,7 @@ void loop()
         }
         previousCount = currentCount;
 
-        // Laju pulsa langsung (pulsa/detik), tanpa konversi ke RPM
+        // Laju pulse langsung (pulse/detik), tanpa konversi ke RPM
         rawPulseRate = fabsf(deltaCount / deltaTime);
 
         // Filtering alpha (dapat diganti Kalman filter)
@@ -931,21 +996,23 @@ void loop()
 **Penjelasan Kode:**
 | Bagian | Penjelasan |
 |---|---|
-| `rawPulseRate = fabsf(deltaCount / deltaTime)` | Laju pulsa encoder langsung dalam pulsa/detik — **tidak** dikonversi ke RPM, sesuai Dasar Teori C.1 |
+| `rawPulseRate = fabsf(deltaCount / deltaTime)` | Laju pulse encoder langsung dalam pulse/detik — **tidak** dikonversi ke RPM, sesuai Dasar Teori C.1 |
 | `updatePID()` | Implementasi langsung persamaan PID diskret pada Dasar Teori C.5, termasuk integral clamping dan PWM minimum |
 | `integralError = constrain(integralError, INTEGRAL_MIN, INTEGRAL_MAX)` | Mencegah *integral windup* — akumulasi error yang membesar tanpa batas saat sistem tidak dapat mengejar target dalam waktu lama |
 | `PWM_MIN_RUN` | Mengatasi *deadzone* motor — output PID kecil namun bukan nol dinaikkan ke ambang minimum agar motor benar-benar mulai berputar |
 | `buttonPressed()` dengan `struct Button` | Debouncing berbasis state machine (sama seperti Modul 1) untuk kedua tombol target, mencegah satu kali tekan terhitung berkali-kali |
-| Alur `loop()` | Menggabungkan seluruh tahapan modul ini dalam satu siklus sampling: decoding encoder → laju pulsa → filtering → kontrol PID → tampilkan hasil |
+| Alur `loop()` | Menggabungkan seluruh tahapan modul ini dalam satu siklus sampling: decoding encoder → laju pulse → filtering → kontrol PID → tampilkan hasil |
 
 ---
 
 ## F. Tugas Modul
 
-1. Jelaskan Bagaimana cara kerja quadcopter dalam menyeimbangkan body-nya!
+1. Jelaskan bagaimana cara kerja quadcopter dalam menyeimbangkan body-nya!
 2. Jelaskan bagaimana cara kerja motion control pada 3D printer sehingga dapat bergerak dengan cepat dan akurat!
 3. Apakah sistem kontrol secara luas diterapkan pada alat-alat produksi industri? jelaskan!
-4. Jika suatu sistem membutuhkan kontrol RPM untuk motor sedangkan hasil dari data encoder merupakan pulse, jelaskan bagaimana cara mengubah pulsa tersebut ke RPM!
+4. Jika suatu sistem membutuhkan kontrol RPM untuk motor sedangkan hasil dari data encoder merupakan pulse, jelaskan bagaimana cara mengubah pulse tersebut ke RPM!
+5. Jelaskan langkah-langkah untuk tuning PID kontrol.
+6. Apakah ada metode kontrol yang lebih bagus dari PID? Jelaskan!
 
 ---
 
