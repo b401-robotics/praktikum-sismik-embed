@@ -462,8 +462,8 @@ Mahasiswa mampu mengimplementasikan dan membandingkan kontrol on-off dengan kont
 | Driver motor L298N — GND | (−) Catu daya 12V **dan** GND ESP32 | Wajib disatukan (*common ground*) |
 | Motor DC — M1 (kabel Merah, +) | Driver OUT1 | Menukar M1/M2 membalik arah putar default motor |
 | Motor DC — M2 (kabel Putih, −) | Driver OUT2 | — |
-| Tombol Naik Target | GPIO 14 | Satu kaki ke GPIO 14, kaki lain ke GND (`INPUT_PULLUP`) |
-| Tombol Turun Target | GPIO 12 | Satu kaki ke GPIO 12, kaki lain ke GND (`INPUT_PULLUP`) |
+| Tombol Start (target 500) | GPIO 14 | Satu kaki ke GPIO 14, kaki lain ke GND (`INPUT_PULLUP`) |
+| Tombol Stop (target 0) | GPIO 12 | Satu kaki ke GPIO 12, kaki lain ke GND (`INPUT_PULLUP`) |
 
 **`platformio.ini`:**
 ```ini
@@ -476,13 +476,13 @@ monitor_speed = 115200
 
 **Langkah Kerja:**
 1. Pasang motor DC, driver, encoder, dan dua tombol. Pakai catu daya terpisah untuk motor dirver.
-2. Upload kode.
+2. Upload kode dan Buka ``Serial Plotter``.
 3. Coba mode **on-off** dulu. Caranya adalah dengan membuat variabel `useProportional` menjadi `false`.
-4. Buka **Serial Plotter**, kemudian coba tekan tombol pada GPIO 14 untuk menaikkan **target setpoint**. 
-5. Pastikan grafik encoder di serial plotter searah dengan target setpoint (jangan sampai grafik encoder malah turun ke minus). Jika grafik tidak searah, tukar kabel daya motor pada driver (kabel putih dan merah ditukar)
-6. Di Serial Plotter, nilai pulse/detik akan naik turun terus di sekitar target dan motor bergetar. Ini **normal** untuk mode on-off **(bandingkan dengan Gambar 9)**
-7. Ganti ke mode **Proportional** (`useProportional = true` dan `Kp = 1.5`). Nilai pulse/detik menjadi lebih stabil, tetapi berhenti sedikit di bawah target (disebut *steady-state error*). Ini juga normal untuk kontrol P
-8. Ambil screenshot Serial Plotter untuk kedua mode dan bandingkan grafiknya
+4. Buka **Serial Plotter**, kemudian tekan tombol start (GPIO 14) untuk mengubah **target setpoint** menjadi 500 pulse/detik. Tekan tombol stop (GPIO 12) untuk mengembalikan target ke 0 dan menghentikan motor. Saat setpoint naik, motor berusaha **mengejar** setpoint tersebut, kalian bisa melihat respons motor lewat sensor encodernya. Nilai encoder akan mendekati nilai **target setpoint**.
+    - Pastikan grafik encoder di serial plotter searah dengan target setpoint (jangan sampai grafik encoder malah turun ke minus). Jika grafik tidak searah, tukar kabel daya motor pada driver (kabel putih dan merah ditukar)
+5. Di Serial Plotter, nilai pulse/detik akan naik turun terus di sekitar target dan motor bergetar. Ini **normal** untuk mode on-off **(bandingkan dengan Gambar 9)**
+6. Ganti ke mode **Proportional** (`useProportional = true` dan `Kp = 1.5`). Nilai pulse/detik menjadi lebih stabil, tetapi berhenti sedikit di bawah target (disebut *steady-state error*). Ini juga normal untuk kontrol P (Proportional).
+7. Ambil screenshot Serial Plotter untuk kedua mode dan bandingkan grafiknya
 
 **Kode Program (Encoder + Filter + Kontrol On-Off/Proportional — Program Lengkap):**
 ```cpp
@@ -526,13 +526,11 @@ const int pwmFreq = 1000;
 const int pwmResolution = 8; // 0-255
 
 // ==================== TOMBOL TARGET ====================
-#define BUTTON_UP_PIN 14
-#define BUTTON_DOWN_PIN 12
+#define BUTTON_START_PIN 14
+#define BUTTON_STOP_PIN 12
 
 
-const float TARGET_STEP = 100.0; // pulse/detik per klik tombol
-const float TARGET_MIN = 0.0;
-const float TARGET_MAX = 700.0;  // pulse/detik
+const float TARGET_START = 500.0; // pulse/detik saat tombol start ditekan
 const unsigned long DEBOUNCE_MS = 40;
 
 struct Button
@@ -543,8 +541,8 @@ struct Button
     unsigned long lastChangeTime;
 };
 
-Button buttonUp = {BUTTON_UP_PIN, HIGH, HIGH, 0};
-Button buttonDown = {BUTTON_DOWN_PIN, HIGH, HIGH, 0};
+Button buttonStart = {BUTTON_START_PIN, HIGH, HIGH, 0};
+Button buttonStop = {BUTTON_STOP_PIN, HIGH, HIGH, 0};
 
 // ==================== KONTROL ====================
 float targetPulseRate = 0.0; // satuan: pulse/detik, diatur lewat tombol
@@ -625,8 +623,8 @@ void setup()
     pinMode(ENCODER_B_PIN, INPUT_PULLUP);
     attachInterrupt(digitalPinToInterrupt(ENCODER_A_PIN), encoderA_ISR, RISING);
 
-    pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
-    pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
+    pinMode(BUTTON_START_PIN, INPUT_PULLUP);
+    pinMode(BUTTON_STOP_PIN, INPUT_PULLUP);
 
     pinMode(IN1, OUTPUT);
     pinMode(IN2, OUTPUT);
@@ -639,14 +637,14 @@ void setup()
 
 void loop()
 {
-    if (buttonPressed(buttonUp))
+    if (buttonPressed(buttonStart))
     {
-        targetPulseRate = constrain(targetPulseRate + TARGET_STEP, TARGET_MIN, TARGET_MAX);
+        targetPulseRate = TARGET_START;
     }
 
-    if (buttonPressed(buttonDown))
+    if (buttonPressed(buttonStop))
     {
-        targetPulseRate = constrain(targetPulseRate - TARGET_STEP, TARGET_MIN, TARGET_MAX);
+        targetPulseRate = 0.0;
     }
 
     unsigned long currentMillis = millis();
@@ -689,7 +687,7 @@ void loop()
 |---|---|
 | `rawPulseRate = deltaCount / deltaTime` | Laju pulse encoder langsung dalam pulse/detik — **tidak** dikonversi ke RPM, sesuai Dasar Teori C.1 |
 | `useProportional` | Flag sederhana untuk beralih antara mode on-off dan Proportional tanpa mengubah struktur program |
-| `buttonPressed()` dan `TARGET_STEP` | Tombol naik/turun mengubah target sebesar 100 pulse/detik per tekan, dibatasi `constrain()` pada rentang 0 sampai 700. Debounce sama seperti Modul 1 |
+| `buttonPressed()` dan `TARGET_START` | Tombol start langsung mengubah target menjadi 500 pulse/detik, tombol stop mengembalikan target ke 0. Debounce sama seperti Modul 1 |
 | `pwmOutput = (error > 0) ? 255 : 0` | Kontrol on-off — hanya dua kemungkinan output, penuh atau mati sama sekali |
 | `pwmOutput = (int)(Kp * error)` | Kontrol Proportional — output berskala langsung dengan besar error (dalam satuan pulse/detik) |
 | `constrain(pwmOutput, 0, 255)` | Membatasi output PWM agar tetap berada pada rentang valid 8-bit, mencegah nilai negatif atau melebihi batas maksimum |
@@ -726,8 +724,8 @@ Sama seperti percobaan 3
 | Driver motor L298N — GND | (−) Catu daya 12V **dan** GND ESP32 | Wajib disatukan (*common ground*) |
 | Motor DC — M1 (kabel Merah, +) | Driver OUT1 | Menukar M1/M2 membalik arah putar default motor |
 | Motor DC — M2 (kabel Putih, −) | Driver OUT2 | — |
-| Tombol Naik Target | GPIO 14 | Satu kaki ke GPIO 14, kaki lain ke GND (`INPUT_PULLUP`) |
-| Tombol Turun Target | GPIO 12 | Satu kaki ke GPIO 12, kaki lain ke GND (`INPUT_PULLUP`) |
+| Tombol Start (target 500) | GPIO 14 | Satu kaki ke GPIO 14, kaki lain ke GND (`INPUT_PULLUP`) |
+| Tombol Stop (target 0) | GPIO 12 | Satu kaki ke GPIO 12, kaki lain ke GND (`INPUT_PULLUP`) |
 
 
 **`platformio.ini`:**
@@ -741,10 +739,15 @@ monitor_speed = 115200
 
 **Langkah Kerja:**
 1. Pasang encoder, driver motor, dan dua tombol sesuai skema (masih sama dengan percobaan sebelumnya).
-2. Upload kode di bawah
-3. Tekan tombol naik sampai target 500 pulse/detik (naik/turun 100 pulse/detik per tekan, batas 0 sampai 700). Motor akan mengejar target sendiri
-4. Lihat Serial Plotter. Responsnya belum bagus. Ambil screenshot sebagai **"sebelum tuning"**
-5. Lakukan **tuning** (mencari nilai terbaik), ubah satu parameter (Kp / Ki / Kd) sampai respons dirasa bagus (lihat grafik no.3 pada gambar di bawah).
+2. Upload kode di bawah dan ``Buka serial Plotter``
+3. Tekan tombol start (GPIO 14) untuk mengubah target menjadi 500 pulse/detik. Motor akan mengejar target sendiri. Tekan tombol stop (GPIO 12) untuk mengembalikan target ke 0 dan menghentikan motor.
+4. Lihat pada ``Serial Plotter`` kemudian Ambil screenshot sebagai **"sebelum tuning"**.
+5. Lakukan **tuning** (mencari nilai terbaik), ubah satu parameter (Kp / Ki / Kd) sampai respons dirasa bagus (lihat grafik no.3 pada gambar di bawah). Kalian bisa menggunakan contoh kombinasi nilai PID di bawah:
+    - Kp = 1, Ki = 0, Kd = 0
+    - Kp = 0.2, Ki = 0.8, Kd = 0
+    - Kp = 8, Ki = 1, Kd = 0
+    - Kp = 25, Ki = 2, Kd = 0.3
+    - Kp = 2, Ki = 1, Kd = 0.02
 6. Screenshot setiap grafik yang kalian dapat setiap kali tuning.
 7. Jika respons dirasa bagus, ambil screenshot hasil akhir sebagai **"setelah tuning"** (bandingkan dengan Gambar 12 di bawah)
 8. Bandingkan bentuk respons yang Anda dapat selama tuning dengan jenis-jenis hasil umum di Gambar 12. Analisis kira-kira kombinasi Kp, Ki, dan Kd apa yang menyebabkan tiap jenis respons.
@@ -782,11 +785,9 @@ constexpr int PWM_MIN_RUN = 55; // PWM minimum agar motor benar-benar berputar
 constexpr int PWM_MAX = 255;
 
 // ==================== TOMBOL TARGET ====================
-constexpr uint8_t BUTTON_UP_PIN = 14;
-constexpr uint8_t BUTTON_DOWN_PIN = 12;
-constexpr float TARGET_STEP = 100.0f;  // pulse/detik per klik tombol
-constexpr float TARGET_MIN = 0.0f;
-constexpr float TARGET_MAX = 700.0f;   // pulse/detik
+constexpr uint8_t BUTTON_START_PIN = 14;
+constexpr uint8_t BUTTON_STOP_PIN = 12;
+constexpr float TARGET_START = 500.0f; // pulse/detik saat tombol start ditekan
 constexpr uint32_t DEBOUNCE_MS = 40;
 
 float targetPulseRate = 0.0f; // satuan: pulse/detik
@@ -799,8 +800,8 @@ struct Button
     uint32_t lastChangeTime;
 };
 
-Button buttonUp = {BUTTON_UP_PIN, HIGH, HIGH, 0};
-Button buttonDown = {BUTTON_DOWN_PIN, HIGH, HIGH, 0};
+Button buttonStart = {BUTTON_START_PIN, HIGH, HIGH, 0};
+Button buttonStop = {BUTTON_STOP_PIN, HIGH, HIGH, 0};
 
 // ==================== FILTER (ALPHA) ====================
 constexpr float FILTER_ALPHA = 0.70f;
@@ -810,7 +811,7 @@ float filteredPulseRate = 0.0f;
 
 // ==================== PID ====================
 // Nilai awal untuk memulai tuning — BUKAN nilai final
-float Kp = 10.2f;
+float Kp = 30.2f;
 float Ki = 1.5f;
 float Kd = 0.01f;
 
@@ -920,8 +921,8 @@ void setup()
     pinMode(ENCODER_B_PIN, INPUT_PULLUP);
     attachInterrupt(digitalPinToInterrupt(ENCODER_A_PIN), encoderA_ISR, RISING);
 
-    pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
-    pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
+    pinMode(BUTTON_START_PIN, INPUT_PULLUP);
+    pinMode(BUTTON_STOP_PIN, INPUT_PULLUP);
 
     pinMode(IN1_PIN, OUTPUT);
     pinMode(IN2_PIN, OUTPUT);
@@ -935,18 +936,15 @@ void setup()
 // ==================== LOOP ====================
 void loop()
 {
-    if (buttonPressed(buttonUp))
+    if (buttonPressed(buttonStart))
     {
-        targetPulseRate = constrain(targetPulseRate + TARGET_STEP, TARGET_MIN, TARGET_MAX);
+        targetPulseRate = TARGET_START;
     }
 
-    if (buttonPressed(buttonDown))
+    if (buttonPressed(buttonStop))
     {
-        targetPulseRate = constrain(targetPulseRate - TARGET_STEP, TARGET_MIN, TARGET_MAX);
-        if (targetPulseRate <= 0.0f)
-        {
-            stopMotor();
-        }
+        targetPulseRate = 0.0f;
+        stopMotor();
     }
 
     uint32_t currentTime = millis();
