@@ -478,7 +478,7 @@ monitor_speed = 115200
 1. Pasang motor DC, driver, encoder, dan dua tombol. Pakai catu daya terpisah untuk motor dirver.
 2. Upload kode dan Buka ``Serial Plotter``.
 3. Coba mode **on-off** dulu. Caranya adalah dengan membuat variabel `useProportional` menjadi `false`.
-4. Buka **Serial Plotter**, kemudian tekan tombol start (GPIO 14) untuk mengubah **target setpoint** menjadi 500 pulse/detik. Tekan tombol stop (GPIO 12) untuk mengembalikan target ke 0 dan menghentikan motor. Saat setpoint naik, motor berusaha **mengejar** setpoint tersebut, kalian bisa melihat respons motor lewat sensor encodernya. Nilai encoder akan mendekati nilai **target setpoint**.
+4. Buka **Serial Plotter**, kemudian tekan tombol start (GPIO 14) untuk mengubah **target setpoint** menjadi 500 pulse/detik. Tekan tombol stop (GPIO 12) untuk mengembalikan target ke 0 dan menghentikan motor. Saat setpoint naik, motor berusaha **mengejar** setpoint tersebut, Anda bisa melihat respons motor lewat sensor encodernya. Nilai encoder akan mendekati nilai **target setpoint**.
     - Pastikan grafik encoder di serial plotter searah dengan target setpoint (jangan sampai grafik encoder malah turun ke minus). Jika grafik tidak searah, tukar kabel daya motor pada driver (kabel putih dan merah ditukar)
 5. Di Serial Plotter, nilai pulse/detik akan naik turun terus di sekitar target dan motor bergetar. Ini **normal** untuk mode on-off **(bandingkan dengan Gambar 9)**
 6. Ganti ke mode **Proportional** (`useProportional = true` dan `Kp = 1.5`). Nilai pulse/detik menjadi lebih stabil, tetapi berhenti sedikit di bawah target (disebut *steady-state error*). Ini juga normal untuk kontrol P (Proportional).
@@ -742,13 +742,13 @@ monitor_speed = 115200
 2. Upload kode di bawah dan ``Buka serial Plotter``
 3. Tekan tombol start (GPIO 14) untuk mengubah target menjadi 500 pulse/detik. Motor akan mengejar target sendiri. Tekan tombol stop (GPIO 12) untuk mengembalikan target ke 0 dan menghentikan motor.
 4. Lihat pada ``Serial Plotter`` kemudian Ambil screenshot sebagai **"sebelum tuning"**.
-5. Lakukan **tuning** (mencari nilai terbaik), ubah satu parameter (Kp / Ki / Kd) sampai respons dirasa bagus (lihat grafik no.3 pada gambar di bawah). Kalian bisa menggunakan contoh kombinasi nilai PID di bawah:
+5. Lakukan **tuning** (mencari nilai terbaik), ubah satu parameter (Kp / Ki / Kd) sampai respons dirasa bagus (lihat grafik no.3 pada gambar di bawah). Anda bisa menggunakan contoh kombinasi nilai PID di bawah:
     - Kp = 1, Ki = 0, Kd = 0
     - Kp = 0.2, Ki = 0.8, Kd = 0
     - Kp = 8, Ki = 1, Kd = 0
     - Kp = 25, Ki = 2, Kd = 0.3
     - Kp = 2, Ki = 1, Kd = 0.02
-6. Screenshot setiap grafik yang kalian dapat setiap kali tuning.
+6. Screenshot setiap grafik yang Anda dapat setiap kali tuning.
 7. Jika respons dirasa bagus, ambil screenshot hasil akhir sebagai **"setelah tuning"** (bandingkan dengan Gambar 12 di bawah)
 8. Bandingkan bentuk respons yang Anda dapat selama tuning dengan jenis-jenis hasil umum di Gambar 12. Analisis kira-kira kombinasi Kp, Ki, dan Kd apa yang menyebabkan tiap jenis respons.
 
